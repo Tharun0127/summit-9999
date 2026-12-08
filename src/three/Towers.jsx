@@ -30,7 +30,7 @@ function Tower({ x, z, h, ghost, color, width, selected, onClick, tip }) {
       {ghost > 0 && (
         <mesh position={[0, ghost / 2, 0]} raycast={() => null}>
           <boxGeometry args={[width * 1.18, ghost, width * 1.18]} />
-          <meshBasicMaterial color={selected ? '#ffffff' : '#7f97d6'} wireframe transparent opacity={selected ? 0.8 : 0.35} />
+          <meshBasicMaterial color={selected ? '#ffffff' : '#b9a67c'} wireframe transparent opacity={selected ? 0.8 : 0.35} />
         </mesh>
       )}
       {hover && (
@@ -45,7 +45,7 @@ function Tower({ x, z, h, ghost, color, width, selected, onClick, tip }) {
 // Shrinks the whole scene on narrow screens so no column is cut off.
 function Fit({ columns, children }) {
   const { size } = useThree();
-  const need = Math.max(columns, 5) * 0.36;
+  const need = (Math.max(columns, 5) * 1.15) / 4.3;
   return <group scale={Math.min(1, size.width / size.height / need)}>{children}</group>;
 }
 
@@ -60,13 +60,13 @@ export default function Towers({ columns, max, height = 300, label }) {
   const scale = 2.8 / Math.max(max, 1);
   const span = Math.max(n, 5) * gap;
   return (
-    <Stage height={height} camera={{ position: [span * 0.18, 3.5, span * 0.66 + depth], fov: 36 }} label={label}>
+    <Stage height={height} camera={{ position: [0, 3.9, span * 0.74 + depth], fov: 36 }} label={label}>
       <ambientLight intensity={0.7} />
       <directionalLight position={[4, 8, 6]} intensity={1.8} />
-      <pointLight position={[-5, 3, 3]} intensity={25} color="#38e1ff" />
+      <pointLight position={[-5, 3, 3]} intensity={25} color="#5fd6c4" />
       <Fit columns={n}>
       <group position={[0, -1.2, 0]}>
-        <gridHelper args={[span + 3, Math.round(span + 3) * 2, '#2a4a7a', '#14264a']} />
+        <gridHelper args={[span + 3, Math.round(span + 3) * 2, '#6b5a34', '#332d22']} />
         {columns.map((c, i) => {
           const x = (i - (n - 1) / 2) * gap;
           return (

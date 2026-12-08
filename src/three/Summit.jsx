@@ -25,9 +25,9 @@ function Mountain() {
     const cone = new THREE.CylinderGeometry(0.02, R, H, 38, 18, true);
     const p = cone.attributes.position;
     const colors = new Float32Array(p.count * 3);
-    const low = new THREE.Color('#10234a');
-    const mid = new THREE.Color('#2b5f8f');
-    const snow = new THREE.Color('#eaf7ff');
+    const low = new THREE.Color('#2b2118');
+    const mid = new THREE.Color('#8a4a24');
+    const snow = new THREE.Color('#f3ecd9');
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i);
       const t = (y + H / 2) / H;
@@ -85,7 +85,7 @@ function Flag({ t, color, title, detail }) {
     <group position={pos}>
       <mesh position={[0, 0.28, 0]}>
         <cylinderGeometry args={[0.018, 0.018, 0.56, 6]} />
-        <meshStandardMaterial color="#cfd8ff" />
+        <meshStandardMaterial color="#e9e2d0" />
       </mesh>
       <group ref={cloth} position={[0, 0.46, 0]}>
         <mesh position={[0.15, 0, 0]}>
@@ -100,7 +100,7 @@ function Flag({ t, color, title, detail }) {
   );
 }
 
-const GATE_COLOR = { passed: '#c6ff3d', missed: '#ff4d6d', ahead: '#ffd23f' };
+const GATE_COLOR = { passed: '#ffb000', missed: '#ff4d6d', ahead: '#ffd23f' };
 
 export default function Summit({ actual, planned, gates, target, height = 440 }) {
   const full = useMemo(() => Array.from({ length: 220 }, (_, i) => trailPoint(i / 219)), []);
@@ -108,14 +108,14 @@ export default function Summit({ actual, planned, gates, target, height = 440 })
   return (
     <Stage height={height} camera={{ position: [0, 6.4, 13.6], fov: 40 }} label={`3D mountain. You are ${Math.round(actual * 100)}% up; the plan expects ${Math.round(planned * 100)}%.`}>
       <ambientLight intensity={0.55} />
-      <directionalLight position={[6, 8, 4]} intensity={2.2} color="#bfe4ff" />
+      <directionalLight position={[6, 8, 4]} intensity={2.2} color="#fff0cf" />
       <directionalLight position={[-6, 3, -5]} intensity={1.4} color="#ff7a45" />
       <Stars radius={40} depth={25} count={900} factor={2.4} fade speed={0.6} />
       <group position={[0, -1.9, 0]}>
         <Mountain />
-        <gridHelper args={[16, 32, '#2a4a7a', '#14264a']} position={[0, 0.01, 0]} />
-        <Line points={full} color="#6d86c9" lineWidth={1.4} dashed dashSize={0.14} gapSize={0.12} />
-        <Line points={walked} color="#c6ff3d" lineWidth={4} />
+        <gridHelper args={[16, 32, '#6b5a34', '#332d22']} position={[0, 0.01, 0]} />
+        <Line points={full} color="#a8956b" lineWidth={1.4} dashed dashSize={0.14} gapSize={0.12} />
+        <Line points={walked} color="#ffb000" lineWidth={4} />
         {gates.map((g) => (
           <Flag key={g.name} t={g.t} color={GATE_COLOR[g.status]} title={`${g.name} · ${g.percentile}`} detail={g.fix} />
         ))}
@@ -129,8 +129,8 @@ export default function Summit({ actual, planned, gates, target, height = 440 })
             <span className="summit3d">{target}</span>
           </Html>
         </group>
-        <Climber progress={planned} color="#ff8a3d" label="Plan" ghost />
-        <Climber progress={actual} color="#c6ff3d" label="You" />
+        <Climber progress={planned} color="#ff5a1f" label="Plan" ghost />
+        <Climber progress={actual} color="#ffb000" label="You" />
       </group>
       <OrbitControls enablePan={false} enableZoom={false} autoRotate={!reducedMotion()} autoRotateSpeed={0.7} minPolarAngle={0.7} maxPolarAngle={1.5} target={[0, 0.1, 0]} />
     </Stage>

@@ -9,6 +9,7 @@ import { dayStatus, gateStatus, milestones, overview, progressSeries, round, wea
 import { addDays, diffDays, fmt } from '../lib/dates.js';
 import { Bar, Card, CountUp, Empty, Stat, Tilt, axis, gridStroke, tooltip } from '../components/ui.jsx';
 import Summit from '../three/Summit.jsx';
+import Cassette from '../three/Cassette.jsx';
 
 function Countdown({ examDate }) {
   const [now, setNow] = useState(Date.now());
@@ -75,14 +76,8 @@ export default function Roadmap() {
           </div>
         </div>
         <div className="hero-3d">
-          <Summit
-            height="100%"
-            actual={ov.overall / 100}
-            planned={timeShare(today)}
-            target={settings.targetPercentile}
-            gates={gates.map((g) => ({ ...g, t: timeShare(g.date) }))}
-          />
-          <span className="drag-hint">drag to orbit · lime is you, orange is the plan</span>
+          <Cassette progress={ov.overall / 100} phase={plan.phase.name} target={settings.targetPercentile} />
+          <span className="drag-hint">the tape winds across as your readiness grows</span>
         </div>
       </div>
 
@@ -94,6 +89,16 @@ export default function Roadmap() {
         <Stat label="Mocks" value={ov.mockCount} hint={`of ${ov.plannedMocks} planned`} />
         <Stat label="Streak" value={ov.streak} suffix=" 🔥" hint="consecutive study days" />
       </div>
+
+      <Card title="Summit radar" sub="Drag to orbit. Amber is you, orange is where the plan says you should be.">
+        <Summit
+          height={420}
+          actual={ov.overall / 100}
+          planned={timeShare(today)}
+          target={settings.targetPercentile}
+          gates={gates.map((g) => ({ ...g, t: timeShare(g.date) }))}
+        />
+      </Card>
 
       <Card title="Percentile gates" sub="Clear each checkpoint with a mock on or before its date">
         <div className="gates">
@@ -131,14 +136,14 @@ export default function Roadmap() {
       <Card title="Planned vs actual" sub="Cumulative study hours">
         <ResponsiveContainer width="100%" height={280}>
           <ComposedChart data={series} margin={{ left: -10, right: 10 }}>
-            <defs><linearGradient id="act" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c6ff3d" stopOpacity={0.45} /><stop offset="1" stopColor="#c6ff3d" stopOpacity={0} /></linearGradient></defs>
+            <defs><linearGradient id="act" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffb000" stopOpacity={0.45} /><stop offset="1" stopColor="#ffb000" stopOpacity={0} /></linearGradient></defs>
             <CartesianGrid stroke={gridStroke} vertical={false} />
             <XAxis dataKey="date" tickFormatter={(d) => fmt(d, { month: 'short', year: '2-digit' })} minTickGap={40} {...axis} />
             <YAxis {...axis} />
             <Tooltip labelFormatter={(d) => fmt(d)} {...tooltip} />
             <Legend />
-            <Area name="Actual" dataKey="actual" stroke="#c6ff3d" strokeWidth={3} fill="url(#act)" />
-            <Line name="Planned" dataKey="planned" stroke="#ff8a3d" strokeWidth={2} strokeDasharray="6 5" dot={false} />
+            <Area name="Actual" dataKey="actual" stroke="#ffb000" strokeWidth={3} fill="url(#act)" />
+            <Line name="Planned" dataKey="planned" stroke="#ff5a1f" strokeWidth={2} strokeDasharray="6 5" dot={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </Card>

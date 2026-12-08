@@ -9,7 +9,7 @@ import { celebrate } from './components/ui.jsx';
 const Roadmap = lazy(() => import('./pages/Roadmap.jsx'));
 const Weekly = lazy(() => import('./pages/Weekly.jsx'));
 const Mocks = lazy(() => import('./pages/Mocks.jsx'));
-const NAV = [['/', '🏔️', 'Summit'], ['/week', '🗓️', 'Weekly Plan'], ['/mocks', '📈', 'Mocks']];
+const NAV = [['/', '▶', 'Summit'], ['/week', '▮▮', 'Weekly Plan'], ['/mocks', '●', 'Mocks']];
 
 function Celebrations() {
   const { logs, mocks, settings, today, saveSettings } = useStore();

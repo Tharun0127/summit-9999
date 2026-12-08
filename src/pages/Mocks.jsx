@@ -162,31 +162,31 @@ export default function Mocks() {
           <div className="grid two">
             <Chart title="Score progression">
               <LineChart data={rows} margin={{ left: -16, right: 10, top: 16 }}>{grid}{x}<YAxis {...axis} />{tip}
-                <ReferenceLine y={settings.targetScore} stroke="#ff8a3d" strokeDasharray="6 5" ifOverflow="extendDomain" label={{ value: 'Target', fill: '#ff8a3d', fontSize: 12 }} />
-                <Line dataKey="Score" stroke="#c6ff3d" strokeWidth={3} dot={{ r: 5 }} />
+                <ReferenceLine y={settings.targetScore} stroke="#ff5a1f" strokeDasharray="6 5" ifOverflow="extendDomain" label={{ value: 'Target', fill: '#ff5a1f', fontSize: 12 }} />
+                <Line dataKey="Score" stroke="#ffb000" strokeWidth={3} dot={{ r: 5 }} />
               </LineChart>
             </Chart>
             <Chart title={`Percentile climb to ${settings.targetPercentile}`} sub="Log scale: 90, 99, 99.9 and 99.99 are equal steps">
               <LineChart data={rows} margin={{ left: -4, right: 10, top: 16 }}>{grid}{x}
                 <YAxis {...axis} domain={[-2, top]} ticks={[-2, -1, 0, 1, 2, 3].filter((t) => t <= top)} tickFormatter={fromNines} />
                 <Tooltip formatter={(v) => [fromNines(v), 'Percentile']} {...tooltip} />
-                <ReferenceLine y={target} stroke="#ff8a3d" strokeDasharray="6 5" label={{ value: 'Target', fill: '#ff8a3d', fontSize: 12 }} />
-                <Line dataKey="p" name="Percentile" stroke="#38e1ff" strokeWidth={3} dot={{ r: 5 }} />
+                <ReferenceLine y={target} stroke="#ff5a1f" strokeDasharray="6 5" label={{ value: 'Target', fill: '#ff5a1f', fontSize: 12 }} />
+                <Line dataKey="p" name="Percentile" stroke="#5fd6c4" strokeWidth={3} dot={{ r: 5 }} />
               </LineChart>
             </Chart>
             <Chart title="Strengths and weaknesses" sub="Average of last 5 mocks (%)">
               <RadarChart data={radar}>
-                <PolarGrid stroke={gridStroke} /><PolarAngleAxis dataKey="section" tick={{ fill: '#eaf0ff', fontSize: 12 }} /><PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                <Radar dataKey="Score vs target" stroke="#c6ff3d" fill="#c6ff3d" fillOpacity={0.25} />
-                <Radar dataKey="Accuracy" stroke="#38e1ff" fill="#38e1ff" fillOpacity={0.18} />
-                <Radar dataKey="Percentile" stroke="#ff8a3d" fill="#ff8a3d" fillOpacity={0.12} />
+                <PolarGrid stroke={gridStroke} /><PolarAngleAxis dataKey="section" tick={{ fill: '#f3ecd9', fontSize: 12 }} /><PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+                <Radar dataKey="Score vs target" stroke="#ffb000" fill="#ffb000" fillOpacity={0.25} />
+                <Radar dataKey="Accuracy" stroke="#5fd6c4" fill="#5fd6c4" fillOpacity={0.18} />
+                <Radar dataKey="Percentile" stroke="#ff5a1f" fill="#ff5a1f" fillOpacity={0.12} />
                 <Legend /><Tooltip {...tooltip} />
               </RadarChart>
             </Chart>
             <Chart title="Accuracy and speed" sub="Accuracy % (left) · marks per hour (right)">
               <LineChart data={rows} margin={{ left: -16, right: -16 }}>{grid}{x}<YAxis yAxisId="a" domain={[0, 100]} {...axis} /><YAxis yAxisId="s" orientation="right" {...axis} />{tip}<Legend />
-                <Line yAxisId="a" dataKey="Accuracy" stroke="#c6ff3d" strokeWidth={3} />
-                <Line yAxisId="s" dataKey="Speed" stroke="#ff8a3d" strokeWidth={3} />
+                <Line yAxisId="a" dataKey="Accuracy" stroke="#ffb000" strokeWidth={3} />
+                <Line yAxisId="s" dataKey="Speed" stroke="#ff5a1f" strokeWidth={3} />
               </LineChart>
             </Chart>
             <Card title="Areas to improve">

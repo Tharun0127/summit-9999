@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useSpring } from 'fr
 import confetti from 'canvas-confetti';
 
 export const celebrate = () => {
-  const base = { origin: { y: 0.7 }, disableForReducedMotion: true, colors: ['#c6ff3d', '#38e1ff', '#ff8a3d', '#ffd23f', '#ffffff'] };
+  const base = { origin: { y: 0.7 }, disableForReducedMotion: true, colors: ['#ffb000', '#5fd6c4', '#ff5a1f', '#ffd23f', '#ffffff'] };
   confetti({ ...base, particleCount: 90, spread: 75 });
   setTimeout(() => confetti({ ...base, particleCount: 60, spread: 120, startVelocity: 35 }), 250);
 };
@@ -78,10 +78,10 @@ export const Bar = ({ value, marker, color }) => (
 );
 
 export const Empty = ({ children }) => <div className="empty">{children}</div>;
-export const axis = { tick: { fontSize: 12, fill: '#8e9cc7' }, tickLine: false, axisLine: false };
-export const gridStroke = '#1d2c52';
+export const axis = { tick: { fontSize: 12, fill: '#b5aa92' }, tickLine: false, axisLine: false };
+export const gridStroke = '#3a352c';
 export const tooltip = {
-  contentStyle: { borderRadius: 12, border: '1px solid #2b3f70', background: '#0b1530', fontSize: 13 },
-  labelStyle: { color: '#eaf0ff' },
+  contentStyle: { borderRadius: 12, border: '1px solid #4a4335', background: '#171511', fontSize: 13 },
+  labelStyle: { color: '#f3ecd9' },
   cursor: { fill: 'rgba(255,255,255,.05)' },
 };

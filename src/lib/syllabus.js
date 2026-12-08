@@ -1,8 +1,8 @@
 // Targets are estimates for 99.99 percentile (CAT 2025 had 99.9 at about 115-122 of 204).
 export const SUBJECTS = {
-  varc: { name: 'Verbal & RC', short: 'VARC', color: '#38e1ff', questions: 24, marks: 72, target: 54 },
-  dilr: { name: 'DI & LR', short: 'DILR', color: '#ff8a3d', questions: 22, marks: 66, target: 48 },
-  qa: { name: 'Quant', short: 'QA', color: '#c6ff3d', questions: 22, marks: 66, target: 52 },
+  varc: { name: 'Verbal & RC', short: 'VARC', color: '#5fd6c4', questions: 24, marks: 72, target: 54 },
+  dilr: { name: 'DI & LR', short: 'DILR', color: '#ff5a1f', questions: 22, marks: 66, target: 48 },
+  qa: { name: 'Quant', short: 'QA', color: '#ffb000', questions: 22, marks: 66, target: 52 },
 };
 export const SECTIONS = ['varc', 'dilr', 'qa']; // CAT paper order
 

@@ -10,7 +10,7 @@ import Towers from '../three/Towers.jsx';
 
 const blank = (date) => ({ date, hours: '', revisions: '', qa: {}, dilr: {}, varc: {}, topics: [], blocks: [], notes: '' });
 const STATUS = { hit: '✅ Target hit', partial: '⚠️ Partial', missed: '❌ Missed', upcoming: '⏳ Pending', pre: '— Before plan', extra: '➕ Extra' };
-const TOWER = { hit: '#c6ff3d', partial: '#ffd23f', missed: '#ff4d6d', upcoming: '#38e1ff', pre: '#38e1ff', extra: '#38e1ff' };
+const TOWER = { hit: '#ffb000', partial: '#ffd23f', missed: '#ff4d6d', upcoming: '#5fd6c4', pre: '#5fd6c4', extra: '#5fd6c4' };
 
 function LogForm({ date }) {
   const { logs, settings, today, saveLog, deleteLog } = useStore();
@@ -184,7 +184,7 @@ export default function Weekly() {
             {goals.map(([label, v]) => (
               <div key={label} className="milestone-row">
                 <div className="row between"><span>{v >= 100 ? '🏅 ' : ''}{label}</span><span className="muted">{Math.min(100, Math.round(v))}%</span></div>
-                <Bar value={v} color={v >= 100 ? '#c6ff3d' : undefined} />
+                <Bar value={v} color={v >= 100 ? '#ffb000' : undefined} />
               </div>
             ))}
             <p className="muted">Full mocks scheduled this week: {planned.mocks}</p>
