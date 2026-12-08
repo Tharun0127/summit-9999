@@ -1,0 +1,151 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
+import { useStore } from './lib/store.jsx';
+import { login, logout } from './lib/firebase.js';
+import { milestones, overview } from './lib/analytics.js';
+import { celebrate } from './components/ui.jsx';
+
+const Roadmap = lazy(() => import('./pages/Roadmap.jsx'));
+const Weekly = lazy(() => import('./pages/Weekly.jsx'));
+const Mocks = lazy(() => import('./pages/Mocks.jsx'));
+const NAV = [['/', '🏔️', 'Summit'], ['/week', '🗓️', 'Weekly Plan'], ['/mocks', '📈', 'Mocks']];
+
+function Celebrations() {
+  const { logs, mocks, settings, today, saveSettings } = useStore();
+  const [toast, setToast] = useState(null);
+  const timer = useRef();
+  useEffect(() => {
+    const done = milestones(overview(logs, mocks, settings, today), mocks, settings).filter((m) => m.done);
+    const seen = settings.celebrated;
+    const fresh = done.filter((m) => !seen?.includes(m.id));
+    if (seen && !fresh.length) return;
+    saveSettings({ ...settings, celebrated: [...(seen || []), ...fresh.map((m) => m.id)] });
+    if (seen && fresh.length) {
+      celebrate();
+      setToast(`Milestone unlocked: ${fresh.map((m) => `${m.icon} ${m.label}`).join(', ')}`);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setToast(null), 5000);
+    }
+  }, [logs, mocks, settings, today, saveSettings]);
+  return (
+    <AnimatePresence>
+      {toast && <motion.div className="toast" role="status" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}>{toast}</motion.div>}
+    </AnimatePresence>
+  );
+}
+
+function Settings({ onClose }) {
+  const { settings, saveSettings, logs, mocks, importData, cloud, user } = useStore();
+  const [f, setF] = useState(settings);
+  const [msg, setMsg] = useState('');
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const save = (e) => {
+    e.preventDefault();
+    if (f.examDate <= f.startDate) return setMsg('Exam date must be after the start date.');
+    saveSettings({ ...settings, examDate: f.examDate, startDate: f.startDate, track: f.track, targetPercentile: +f.targetPercentile, targetScore: +f.targetScore });
+    onClose();
+  };
+  const download = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ settings, logs, mocks }, null, 2)], { type: 'application/json' }));
+    a.download = 'cat-prep-backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const upload = async (file) => {
+    try {
+      importData(JSON.parse(await file.text()));
+      setMsg('Backup restored.');
+    } catch {
+      setMsg('That file is not a valid backup.');
+    }
+  };
+  return (
+    <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.form className="card modal" initial={{ scale: 0.94 }} animate={{ scale: 1 }} onClick={(e) => e.stopPropagation()} onSubmit={save}>
+        <h2>Settings</h2>
+        <div className="fields">
+          <label className="field"><span>Exam date</span><input type="date" required value={f.examDate} onChange={(e) => set('examDate', e.target.value)} /></label>
+          <label className="field"><span>Plan start date</span><input type="date" required value={f.startDate} onChange={(e) => set('startDate', e.target.value)} /></label>
+          <label className="field"><span>Target percentile</span><input type="number" step="0.01" min="50" max="99.99" required value={f.targetPercentile} onChange={(e) => set('targetPercentile', e.target.value)} /></label>
+          <label className="field"><span>Target mock score</span><input type="number" min="1" max="204" required value={f.targetScore} onChange={(e) => set('targetScore', e.target.value)} /></label>
+          <label className="field wide"><span>Daily schedule</span>
+            <select value={f.track} onChange={(e) => set('track', e.target.value)}>
+              <option value="working">Working professional (about 25 h a week)</option>
+              <option value="fulltime">Full-time aspirant (about 45 h a week)</option>
+            </select>
+          </label>
+        </div>
+        <div className="row">
+          <button className="btn primary">Save</button>
+          <button type="button" className="btn ghost" onClick={onClose}>Close</button>
+        </div>
+        <hr />
+        <p className="muted">{cloud ? `Synced to Firebase as ${user?.email}` : 'Saved in this browser only (Firebase is not configured).'}</p>
+        <div className="row">
+          <button type="button" className="btn" onClick={download}>Download backup</button>
+          <label className="btn">Restore backup<input type="file" accept="application/json" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0])} /></label>
+          {cloud && <button type="button" className="btn ghost" onClick={logout}>Sign out</button>}
+        </div>
+        <p className="muted" role="status">{msg}</p>
+      </motion.form>
+    </motion.div>
+  );
+}
+
+function SignIn() {
+  const [error, setError] = useState('');
+  return (
+    <div className="signin">
+      <motion.div className="card" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+        <div className="big">🏔️</div>
+        <h1>Summit 99.99</h1>
+        <p className="muted">Sign in to keep your logs and mocks synced across devices.</p>
+        <button className="btn primary" onClick={() => login().catch((e) => setError(e.code || e.message))}>Continue with Google</button>
+        {error && <p className="error">{error}</p>}
+      </motion.div>
+    </div>
+  );
+}
+
+export default function App() {
+  const { ready, user, cloud, error, settings } = useStore();
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
+
+  if (cloud && user === null) return <SignIn />;
+  if (!ready) return <div className="signin"><div className="loader" />{error && <p className="error">{error}</p>}</div>;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <nav className="nav">
+        <span className="brand">SUMMIT <b>{settings.targetPercentile}</b></span>
+        <div className="links">
+          {NAV.map(([to, icon, label]) => (
+            <NavLink key={to} to={to} end>
+              {({ isActive }) => <>{isActive && <motion.i layoutId="nav-pill" />}<span>{icon}</span><span>{label}</span></>}
+            </NavLink>
+          ))}
+        </div>
+        <button className="btn" onClick={() => setOpen(true)} aria-label="Settings">⚙️</button>
+      </nav>
+      {error && <div className="banner">{error}</div>}
+      <main>
+        <Suspense fallback={<div className="loader" />}>
+          <motion.div key={location.pathname} initial={{ opacity: 0, rotateY: -9, x: 60 }} animate={{ opacity: 1, rotateY: 0, x: 0 }}
+            transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} style={{ transformPerspective: 1600 }}>
+            <Routes location={location}>
+              <Route path="/week" element={<Weekly />} />
+              <Route path="/mocks" element={<Mocks />} />
+              <Route path="*" element={<Roadmap />} />
+            </Routes>
+          </motion.div>
+        </Suspense>
+      </main>
+      <AnimatePresence>{open && <Settings onClose={() => setOpen(false)} />}</AnimatePresence>
+      <Celebrations />
+    </MotionConfig>
+  );
+}
