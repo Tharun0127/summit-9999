@@ -1,11 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot, query, setDoc, writeBatch } from 'firebase/firestore';
-import { auth, db, firebaseEnabled } from './firebase.js';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { cloudEnabled, supabase } from './supabase.js';
 import { DEFAULT_SETTINGS } from './plan.js';
 import { todayStr } from './dates.js';
 
 const KEY = 'cat-command-centre-v1';
+const TABLE = 'records';
 const empty = () => ({ settings: null, logs: {}, mocks: {} });
 const readLocal = () => {
   try {
@@ -15,38 +14,54 @@ const readLocal = () => {
   }
 };
 const freshSettings = () => ({ ...DEFAULT_SETTINGS, startDate: todayStr() });
+const check = ({ error, data }) => {
+  if (error) throw error;
+  return data;
+};
 
-// Copy data entered before cloud sync was set up, but only into an empty account.
-async function migrateLocal(uid) {
-  const local = readLocal();
-  if (!Object.keys(local.logs).length && !Object.keys(local.mocks).length) return;
-  const [s, l, m] = await Promise.all([
-    getDocFromServer(doc(db, 'users', uid, 'meta', 'settings')),
-    getDocsFromServer(query(collection(db, 'users', uid, 'logs'), limit(1))),
-    getDocsFromServer(query(collection(db, 'users', uid, 'mocks'), limit(1))),
-  ]);
-  if (s.exists() || !l.empty || !m.empty) return;
-  const writes = [
-    ...(local.settings ? [[['meta', 'settings'], local.settings]] : []),
-    ...Object.entries(local.logs).map(([id, v]) => [['logs', id], v]),
-    ...Object.entries(local.mocks).map(([id, v]) => [['mocks', id], v]),
-  ];
-  for (let i = 0; i < writes.length; i += 400) {
-    const batch = writeBatch(db);
-    writes.slice(i, i + 400).forEach(([path, v]) => batch.set(doc(db, 'users', uid, ...path), v));
-    await batch.commit();
+async function fetchRows() {
+  const rows = [];
+  // Supabase returns at most 1000 rows per request.
+  for (let from = 0; ; from += 1000) {
+    const page = check(await supabase.from(TABLE).select('kind,id,data').order('kind').order('id').range(from, from + 999));
+    rows.push(...page);
+    if (page.length < 1000) return rows;
   }
+}
+
+function toData(rows) {
+  const data = empty();
+  rows.forEach((r) => {
+    if (r.kind === 'settings') data.settings = r.data;
+    else data[`${r.kind}s`][r.id] = r.data;
+  });
+  return data;
+}
+
+// Rows for data entered in this browser before cloud sync was set up.
+function localRows() {
+  const local = readLocal();
+  if (!Object.keys(local.logs).length && !Object.keys(local.mocks).length) return [];
+  return [
+    ...(local.settings ? [{ kind: 'settings', id: 'main', data: local.settings }] : []),
+    ...Object.entries(local.logs).map(([id, data]) => ({ kind: 'log', id, data })),
+    ...Object.entries(local.mocks).map(([id, data]) => ({ kind: 'mock', id, data })),
+  ];
 }
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
 export function StoreProvider({ children }) {
-  const [user, setUser] = useState(firebaseEnabled ? undefined : null);
-  const [data, setData] = useState(() => (firebaseEnabled ? empty() : readLocal()));
-  const [ready, setReady] = useState(!firebaseEnabled);
+  // undefined: still checking the session. null: signed out.
+  const [user, setUser] = useState(cloudEnabled ? undefined : null);
+  const [data, setData] = useState(() => (cloudEnabled ? empty() : readLocal()));
+  const [ready, setReady] = useState(!cloudEnabled);
   const [error, setError] = useState('');
   const [today, setToday] = useState(todayStr);
+  const queue = useRef(Promise.resolve());
+  const writes = useRef(0);
+  const uid = user?.id;
 
   useEffect(() => {
     const t = setInterval(() => setToday(todayStr()), 60000);
@@ -54,52 +69,56 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!firebaseEnabled) return;
-    return onAuthStateChanged(auth, (u) => {
-      setReady(false);
-      setData(empty());
-      setError('');
-      setUser(u);
+    if (!cloudEnabled) return;
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user ?? null;
+      // Token refreshes report the same user again; keep the loaded data.
+      setUser((prev) => (prev && next && prev.id === next.id ? prev : next));
     });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (!firebaseEnabled || !user) return;
-    let unsubs = [];
+    if (!cloudEnabled) return;
+    setReady(false);
+    setData(empty());
+    setError('');
+    if (!uid) return;
     let cancelled = false;
-    const seen = new Set();
-    const mark = (k) => {
-      seen.add(k);
-      if (seen.size === 3) setReady(true);
+    let loaded = false;
+
+    const load = async () => {
+      try {
+        await queue.current;
+        const before = writes.current;
+        let rows = await fetchRows();
+        // Copy browser data up, but only into an empty account.
+        if (!rows.length && localRows().length) {
+          rows = localRows();
+          check(await supabase.from(TABLE).upsert(rows));
+        }
+        // A save made while fetching is newer than this response.
+        if (cancelled || before !== writes.current) return;
+        loaded = true;
+        setData(toData(rows));
+        setReady(true);
+        setError('');
+      } catch (e) {
+        if (!cancelled) setError(`Cloud sync failed: ${e.message}`);
+      }
     };
-    const fail = (e) => setError(`Cloud sync failed: ${e.code || e.message}`);
-    migrateLocal(user.uid)
-      .catch((e) => e.code !== 'unavailable' && fail(e))
-      .then(() => {
-        if (cancelled) return;
-        unsubs = [
-          onSnapshot(doc(db, 'users', user.uid, 'meta', 'settings'), { includeMetadataChanges: true }, (s) => {
-            // An empty cache is not proof the account is new; wait for the server.
-            if (!s.exists() && s.metadata.fromCache) return;
-            setData((d) => ({ ...d, settings: s.exists() ? s.data() : null }));
-            mark('settings');
-          }, fail),
-          ...['logs', 'mocks'].map((name) =>
-            onSnapshot(collection(db, 'users', user.uid, name), (s) => {
-              setData((d) => ({ ...d, [name]: Object.fromEntries(s.docs.map((x) => [x.id, x.data()])) }));
-              mark(name);
-            }, fail)
-          ),
-        ];
-      });
+    load();
+    // Pick up changes made on another device when this one is opened again.
+    const refresh = () => document.visibilityState === 'visible' && loaded && load();
+    document.addEventListener('visibilitychange', refresh);
     return () => {
       cancelled = true;
-      unsubs.forEach((u) => u());
+      document.removeEventListener('visibilitychange', refresh);
     };
-  }, [user]);
+  }, [uid]);
 
   useEffect(() => {
-    if (firebaseEnabled) return;
+    if (cloudEnabled) return;
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
     } catch {
@@ -108,37 +127,46 @@ export function StoreProvider({ children }) {
   }, [data]);
 
   const api = useMemo(() => {
-    const report = (p) => p.catch((e) => setError(`Save failed: ${e.code || e.message}`));
-    const put = (name, id, value) => {
-      if (firebaseEnabled) report(setDoc(doc(db, 'users', user.uid, name, id), value));
-      else setData((d) => ({ ...d, [name]: { ...d[name], [id]: value } }));
+    // Saves run one at a time so the latest one always wins.
+    const send = (request) => {
+      if (!cloudEnabled) return;
+      writes.current += 1;
+      queue.current = queue.current
+        .then(async () => check(await request()))
+        .catch((e) => setError(`Save failed: ${e.message}. Check your connection and save again.`));
     };
-    const remove = (name, id) => {
-      if (firebaseEnabled) report(deleteDoc(doc(db, 'users', user.uid, name, id)));
-      else
-        setData((d) => {
-          const next = { ...d[name] };
-          delete next[id];
-          return { ...d, [name]: next };
-        });
+    const put = (kind, id, value) => send(() => supabase.from(TABLE).upsert({ kind, id, data: value, updated_at: new Date().toISOString() }));
+    const set = (name, kind, id, value) => {
+      setData((d) => ({ ...d, [name]: { ...d[name], [id]: value } }));
+      put(kind, id, value);
+    };
+    const remove = (name, kind, id) => {
+      setData((d) => {
+        const next = { ...d[name] };
+        delete next[id];
+        return { ...d, [name]: next };
+      });
+      send(() => supabase.from(TABLE).delete().match({ kind, id }));
     };
     const saveSettings = (settings) => {
-      if (firebaseEnabled) report(setDoc(doc(db, 'users', user.uid, 'meta', 'settings'), settings));
-      else setData((d) => ({ ...d, settings }));
+      setData((d) => ({ ...d, settings }));
+      put('settings', 'main', settings);
     };
+    const saveLog = (log) => set('logs', 'log', log.date, log);
+    const saveMock = (m) => set('mocks', 'mock', m.id, m);
     return {
       saveSettings,
-      saveLog: (log) => put('logs', log.date, log),
-      deleteLog: (date) => remove('logs', date),
-      saveMock: (m) => put('mocks', m.id, m),
-      deleteMock: (id) => remove('mocks', id),
+      saveLog,
+      deleteLog: (date) => remove('logs', 'log', date),
+      saveMock,
+      deleteMock: (id) => remove('mocks', 'mock', id),
       importData: (json) => {
-        Object.values(json.logs || {}).forEach((l) => put('logs', l.date, l));
-        Object.values(json.mocks || {}).forEach((m) => put('mocks', m.id, m));
+        Object.values(json.logs || {}).forEach(saveLog);
+        Object.values(json.mocks || {}).forEach(saveMock);
         if (json.settings) saveSettings(json.settings);
       },
     };
-  }, [user]);
+  }, []);
 
   // Persist settings once so the plan start date does not drift from day to day.
   useEffect(() => {
@@ -148,7 +176,7 @@ export function StoreProvider({ children }) {
   const settings = useMemo(() => ({ ...freshSettings(), ...data.settings }), [data.settings]);
 
   return (
-    <Ctx.Provider value={{ ...data, ...api, settings, user, ready: ready && !!data.settings, error, today, cloud: firebaseEnabled }}>
+    <Ctx.Provider value={{ ...data, ...api, settings, user, ready: ready && !!data.settings, error, today, cloud: cloudEnabled }}>
       {children}
     </Ctx.Provider>
   );

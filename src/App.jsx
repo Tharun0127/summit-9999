@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { useStore } from './lib/store.jsx';
-import { login, logout } from './lib/firebase.js';
+import { login, logout } from './lib/supabase.js';
 import { milestones, overview } from './lib/analytics.js';
 import { celebrate } from './components/ui.jsx';
 
@@ -82,7 +82,7 @@ function Settings({ onClose }) {
           <button type="button" className="btn ghost" onClick={onClose}>Close</button>
         </div>
         <hr />
-        <p className="muted">{cloud ? `Synced to Firebase as ${user?.email}` : 'Saved in this browser only (Firebase is not configured).'}</p>
+        <p className="muted">{cloud ? `Synced to Supabase as ${user?.email}` : 'Saved in this browser only (Supabase is not configured).'}</p>
         <div className="row">
           <button type="button" className="btn" onClick={download}>Download backup</button>
           <label className="btn">Restore backup<input type="file" accept="application/json" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0])} /></label>
@@ -96,15 +96,27 @@ function Settings({ onClose }) {
 
 function SignIn() {
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    setError('');
+    setBusy(true);
+    login(f.get('email'), f.get('password'))
+      .catch((err) => setError(err.message))
+      .finally(() => setBusy(false));
+  };
   return (
     <div className="signin">
-      <motion.div className="card" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+      <motion.form className="card" onSubmit={submit} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
         <div className="big">🏔️</div>
         <h1>Summit 99.99</h1>
         <p className="muted">Sign in to keep your logs and mocks synced across devices.</p>
-        <button className="btn primary" onClick={() => login().catch((e) => setError(e.code || e.message))}>Continue with Google</button>
+        <label className="field"><span>Email</span><input type="email" name="email" autoComplete="username" required /></label>
+        <label className="field"><span>Password</span><input type="password" name="password" autoComplete="current-password" required /></label>
+        <button className="btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         {error && <p className="error">{error}</p>}
-      </motion.div>
+      </motion.form>
     </div>
   );
 }
