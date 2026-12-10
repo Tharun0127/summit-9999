@@ -240,11 +240,11 @@ export function milestones(ov, mocks, settings) {
   const make = (group, icon, value, steps, label) =>
     steps.map((s) => ({ id: `${group}-${s}`, icon, label: label(s), done: value >= s, progress: Math.min(100, pct(value, s)) }));
   return [
-    ...make('streak', '🔥', ov.streak, [7, 30, 100], (s) => `${s}-day streak`),
-    ...make('hours', '⏱️', ov.hours, [50, 250, 600, 1000], (s) => `${s} study hours`),
-    ...make('questions', '✏️', ov.attempted, [500, 2500, 7500], (s) => `${s} questions`),
-    ...make('topics', '📚', ov.doneCount, [10, 20, 30, TOPICS.length], (s) => (s === TOPICS.length ? 'Syllabus complete' : `${s} topics`)),
-    ...make('mocks', '📝', ov.mockCount, [1, 10, 25, 50], (s) => `${s} mock${s > 1 ? 's' : ''}`),
-    ...make('percentile', '🏆', best, [90, 95, 99, 99.9, settings.targetPercentile].filter((v, i, a) => a.indexOf(v) === i), (s) => `${s} percentile`),
+    ...make('streak', 'flame', ov.streak, [7, 30, 100], (s) => `${s}-day streak`),
+    ...make('hours', 'timer', ov.hours, [50, 250, 600, 1000], (s) => `${s} study hours`),
+    ...make('questions', 'pencil', ov.attempted, [500, 2500, 7500], (s) => `${s} questions`),
+    ...make('topics', 'stack', ov.doneCount, [10, 20, 30, TOPICS.length], (s) => (s === TOPICS.length ? 'Syllabus complete' : `${s} topics`)),
+    ...make('mocks', 'sheet', ov.mockCount, [1, 10, 25, 50], (s) => `${s} mock${s > 1 ? 's' : ''}`),
+    ...make('percentile', 'trophy', best, [90, 95, 99, 99.9, settings.targetPercentile].filter((v, i, a) => a.indexOf(v) === i), (s) => `${s} percentile`),
   ];
 }

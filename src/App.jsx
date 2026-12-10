@@ -1,17 +1,19 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, MotionConfig, useScroll, useSpring } from 'framer-motion';
 import { useStore } from './lib/store.jsx';
 import { login, logout } from './lib/supabase.js';
 import { milestones, overview } from './lib/analytics.js';
 import { celebrate } from './components/ui.jsx';
+import Icon from './components/Icon.jsx';
 
 const Roadmap = lazy(() => import('./pages/Roadmap.jsx'));
 const Radar = lazy(() => import('./pages/Radar.jsx'));
 const Journey = lazy(() => import('./pages/Journey.jsx'));
 const Weekly = lazy(() => import('./pages/Weekly.jsx'));
 const Mocks = lazy(() => import('./pages/Mocks.jsx'));
-const NAV = [['/', '▶', 'Home'], ['/radar', '◎', 'Radar'], ['/journey', '◆', 'Journey'], ['/week', '▮▮', 'Plan'], ['/mocks', '●', 'Mocks']];
+const PlanBook = lazy(() => import('./components/PlanBook.jsx'));
+const NAV = [['/', 'home', 'Home'], ['/radar', 'radar', 'Radar'], ['/journey', 'route', 'Journey'], ['/week', 'plan', 'Plan'], ['/mocks', 'mocks', 'Mocks']];
 
 // Fills across the top as you scroll down the page.
 function ScrollMeter() {
@@ -32,7 +34,7 @@ function Celebrations() {
     saveSettings({ ...settings, celebrated: [...(seen || []), ...fresh.map((m) => m.id)] });
     if (seen && fresh.length) {
       celebrate();
-      setToast(`Milestone unlocked: ${fresh.map((m) => `${m.icon} ${m.label}`).join(', ')}`);
+      setToast(`Milestone unlocked: ${fresh.map((m) => m.label).join(', ')}`);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setToast(null), 5000);
     }
@@ -44,7 +46,7 @@ function Celebrations() {
   );
 }
 
-function Settings({ onClose }) {
+function Settings({ onClose, onPlan }) {
   const { settings, saveSettings, logs, mocks, importData, cloud, user } = useStore();
   const [f, setF] = useState(settings);
   const [msg, setMsg] = useState('');
@@ -74,6 +76,7 @@ function Settings({ onClose }) {
     <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.form className="card modal" initial={{ scale: 0.94 }} animate={{ scale: 1 }} onClick={(e) => e.stopPropagation()} onSubmit={save}>
         <h2>Settings</h2>
+        <button type="button" className="btn primary plan-open" onClick={onPlan}><Icon name="route" /> View full study plan</button>
         <div className="fields">
           <label className="field"><span>Exam date</span><input type="date" required value={f.examDate} onChange={(e) => set('examDate', e.target.value)} /></label>
           <label className="field"><span>Plan start date</span><input type="date" required value={f.startDate} onChange={(e) => set('startDate', e.target.value)} /></label>
@@ -118,7 +121,7 @@ function SignIn() {
   return (
     <div className="signin">
       <motion.form className="card" onSubmit={submit} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-        <div className="big">🏔️</div>
+        <div className="big"><Icon name="peak" /></div>
         <h1>Zenith 99.99</h1>
         <p className="muted">Sign in to keep your logs and mocks synced across devices.</p>
         <label className="field"><span>Email</span><input type="email" name="email" autoComplete="username" required /></label>
@@ -133,6 +136,8 @@ function SignIn() {
 export default function App() {
   const { ready, user, cloud, error, settings } = useStore();
   const [open, setOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
+  const closePlan = useCallback(() => setPlanOpen(false), []);
   const location = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
 
@@ -147,11 +152,11 @@ export default function App() {
         <div className="links">
           {NAV.map(([to, icon, label]) => (
             <NavLink key={to} to={to} end>
-              {({ isActive }) => <>{isActive && <motion.i layoutId="nav-pill" />}<span>{icon}</span><span>{label}</span></>}
+              {({ isActive }) => <>{isActive && <motion.i layoutId="nav-pill" />}<span><Icon name={icon} /></span><span>{label}</span></>}
             </NavLink>
           ))}
         </div>
-        <button className="btn" onClick={() => setOpen(true)} aria-label="Settings">⚙️</button>
+        <button className="btn" onClick={() => setOpen(true)} aria-label="Settings"><Icon name="settings" /></button>
       </nav>
       {error && <div className="banner">{error}</div>}
       <main>
@@ -168,7 +173,10 @@ export default function App() {
           </motion.div>
         </Suspense>
       </main>
-      <AnimatePresence>{open && <Settings onClose={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <Settings onClose={() => setOpen(false)} onPlan={() => { setOpen(false); setPlanOpen(true); }} />}</AnimatePresence>
+      <Suspense fallback={null}>
+        <AnimatePresence>{planOpen && <PlanBook onClose={closePlan} />}</AnimatePresence>
+      </Suspense>
       <Celebrations />
     </MotionConfig>
   );

@@ -7,6 +7,7 @@ import { consistency, errorTotals, fromNines, mockStats, nines, num, pct, round,
 import { fmt } from '../lib/dates.js';
 import { Bar, Card, Empty, Stat, axis, celebrate, gridStroke, tooltip } from '../components/ui.jsx';
 import Towers from '../three/Towers.jsx';
+import Icon from '../components/Icon.jsx';
 
 const blankSection = () => ({ score: '', percentile: '', correct: '', incorrect: '', time: 40 });
 const blank = (date) => ({ name: '', date, totalScore: '', percentile: '', notes: '', weakTopics: [], errors: {}, sections: { varc: blankSection(), dilr: blankSection(), qa: blankSection() } });
@@ -28,7 +29,7 @@ function MockForm({ initial, onClose }) {
     const best = (key) => others.length > 0 && stats[key] > Math.max(...others.map((m) => m[key]));
     const pb = best('score') || best('percentile');
     if (pb || !others.length) celebrate();
-    onClose(pb ? 'New personal best! 🏆' : 'Mock saved.');
+    onClose(pb ? 'New personal best!' : 'Mock saved.');
   };
 
   const input = (label, value, onChange, props = {}) => (
@@ -63,7 +64,7 @@ function MockForm({ initial, onClose }) {
       </div>
       <h3>Topics that cost you marks</h3>
       <div className="chips">
-        {f.weakTopics.map((id) => <button type="button" key={id} className="chip on" onClick={() => set({ weakTopics: f.weakTopics.filter((x) => x !== id) })}>{topicById[id]?.name} ✕</button>)}
+        {f.weakTopics.map((id) => <button type="button" key={id} className="chip on" onClick={() => set({ weakTopics: f.weakTopics.filter((x) => x !== id) })}>{topicById[id]?.name} <Icon name="close" /></button>)}
       </div>
       <select value="" onChange={(e) => e.target.value && set({ weakTopics: [...f.weakTopics, e.target.value] })} aria-label="Tag a weak topic">
         <option value="">Tag a weak topic…</option>
@@ -82,7 +83,7 @@ function MockForm({ initial, onClose }) {
 const Delta = ({ v, lowerIsBetter }) => {
   const d = round(v, 2);
   const good = lowerIsBetter ? d < 0 : d > 0;
-  return <span className={d === 0 ? 'muted' : good ? 'up' : 'down'}>{d > 0 ? `▲ ${d}` : d < 0 ? `▼ ${Math.abs(d)}` : '—'}</span>;
+  return <span className={d === 0 ? 'muted' : good ? 'up' : 'down'}>{d > 0 ? <><Icon name="up" /> {d}</> : d < 0 ? <><Icon name="down" /> {Math.abs(d)}</> : '—'}</span>;
 };
 
 const Chart = ({ title, sub, children }) => (
@@ -146,7 +147,7 @@ export default function Mocks() {
       ) : (
         <>
           <div className="stats">
-            <Stat label="Best percentile" value={bestP} decimals={2} hint={bestP >= settings.targetPercentile ? 'Target reached 🎯' : `${round(settings.targetPercentile - bestP, 2)} to go`} />
+            <Stat label="Best percentile" value={bestP} decimals={2} hint={bestP >= settings.targetPercentile ? <><Icon name="target" /> Target reached</> : `${round(settings.targetPercentile - bestP, 2)} to go`} />
             <Stat label="Best score" value={bestS} hint={`target ~${settings.targetScore}`} />
             <Stat label="Latest score" value={last.score} hint={prev ? <Delta v={last.score - prev.score} /> : 'first mock'} />
             <Stat label="Accuracy" value={last.accuracy} decimals={1} suffix="%" hint="latest mock" />
@@ -223,12 +224,12 @@ export default function Mocks() {
           <Card title="Mock history">
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Mock</th><th>Date</th><th>Score</th><th>%ile</th>{SECTIONS.map((k) => <th key={k}>{SUBJECTS[k].short} (score / %ile)</th>)}<th>Att.</th><th>✓ / ✗</th><th>Acc.</th><th>Min</th><th></th></tr></thead>
+                <thead><tr><th>Mock</th><th>Date</th><th>Score</th><th>%ile</th>{SECTIONS.map((k) => <th key={k}>{SUBJECTS[k].short} (score / %ile)</th>)}<th>Att.</th><th>Right / wrong</th><th>Acc.</th><th>Min</th><th></th></tr></thead>
                 <tbody>
                   {[...list].reverse().map((m) => (
                     <tr key={m.id}>
                       <td title={m.notes}><strong>{m.label}</strong> {m.name}</td><td>{fmt(m.date)}</td>
-                      <td>{m.s.score}{m.s.score === bestS && ' 🏆'}</td><td>{m.s.percentile}</td>
+                      <td>{m.s.score}{m.s.score === bestS && <> <Icon name="trophy" /></>}</td><td>{m.s.percentile}</td>
                       {SECTIONS.map((k) => <td key={k}>{m.s.sections[k].score} / {m.s.sections[k].percentile ?? '—'}</td>)}
                       <td>{m.s.attempted}</td><td>{m.s.correct} / {m.s.incorrect}</td><td>{m.s.accuracy}%</td><td>{m.s.time}</td>
                       <td>

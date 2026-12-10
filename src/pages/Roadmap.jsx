@@ -9,6 +9,7 @@ import { dayStatus, overview, progressSeries, weakAreas } from '../lib/analytics
 import { addDays, diffDays, fmt } from '../lib/dates.js';
 import { Bar, Card, CountUp, Empty, Pop, Stat, axis, gridStroke, tooltip } from '../components/ui.jsx';
 import Cassette from '../three/Cassette.jsx';
+import Icon from '../components/Icon.jsx';
 
 function Countdown({ examDate }) {
   const [now, setNow] = useState(Date.now());
@@ -71,11 +72,11 @@ export default function Roadmap() {
         <Pop i={2}><Stat label="Topics done" value={ov.doneCount} hint={`of ${TOPICS.length} · ${ov.dueCount} due by now`} /></Pop>
         <Pop i={3}><Stat label="Questions" value={ov.attempted} hint={`${ov.accuracy}% accuracy`} /></Pop>
         <Pop i={4}><Stat label="Mocks" value={ov.mockCount} hint={`of ${ov.plannedMocks} planned`} /></Pop>
-        <Pop i={5}><Stat label="Streak" value={ov.streak} suffix=" 🔥" hint="consecutive study days" /></Pop>
+        <Pop i={5}><Stat label={<><Icon name="flame" /> Streak</>} value={ov.streak} hint="consecutive study days" /></Pop>
       </div>
 
       <div className="grid two">
-        <Card title="Today’s targets" sub={`${plan.kind} · ${plan.hours} h · ${plan.questions} questions`} right={<Link className="btn primary" to="/week">{todayState.log ? 'Update log' : 'Log today'}</Link>}>
+        <Card title="Today’s targets" sub={`${plan.kind} · ${plan.hours} h · ${plan.questions} questions`} right={<Link className="btn primary" to="/week" state={{ open: true }}>{todayState.log ? 'Update log' : 'Log today'}</Link>}>
           <ul className="list">
             {plan.blocks.map((b) => (
               <li key={b.time + b.label}><span className="time">{b.time}</span><span>{b.label}</span><span className="muted">{b.minutes}m</span></li>

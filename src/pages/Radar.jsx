@@ -4,6 +4,7 @@ import { gateStatus, overview } from '../lib/analytics.js';
 import { diffDays, fmt } from '../lib/dates.js';
 import { Card, Pop, Stat, Tilt } from '../components/ui.jsx';
 import Summit from '../three/Summit.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function Radar() {
   const { logs, mocks, settings, today } = useStore();
@@ -47,7 +48,7 @@ export default function Radar() {
               <Tilt className={`gate ${g.status}`}>
                 <span className="muted">{g.name} · {fmt(g.date, { day: 'numeric', month: 'short', year: '2-digit' })}</span>
                 <strong>{g.percentile}</strong>
-                <span>{g.status === 'passed' ? '✅ Cleared' : g.status === 'missed' ? '⛔ Missed' : `In ${diffDays(today, g.date)} days`} · best {g.best || '—'}</span>
+                <span>{g.status === 'passed' ? <><Icon name="check" /> Cleared</> : g.status === 'missed' ? <><Icon name="cross" /> Missed</> : `In ${diffDays(today, g.date)} days`} · best {g.best || '—'}</span>
                 {g.status === 'missed' && <p>{g.fix}</p>}
               </Tilt>
             </Pop>

@@ -4,6 +4,7 @@ import { PLAYBOOK, SECTIONS, SUBJECTS, TOPICS } from '../lib/syllabus.js';
 import { milestones, overview, round } from '../lib/analytics.js';
 import { diffDays, fmt } from '../lib/dates.js';
 import { Bar, Card, Empty, Pop, Tilt } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function Journey() {
   const { logs, mocks, settings, today, saveSettings } = useStore();
@@ -40,7 +41,7 @@ export default function Journey() {
                 <span className="muted">{fmt(p.start)} – {fmt(p.end, { day: 'numeric', month: 'short', year: '2-digit' })}</span>
                 <h3>{p.index + 1}. {p.name}</h3>
                 <p>{p.goal}</p>
-                <p className="muted">📝 {p.mocks}</p>
+                <p className="muted"><Icon name="sheet" /> {p.mocks}</p>
                 <Bar value={p.progress} marker={p.timePct} />
                 <strong>{Math.round(p.progress)}% {p.topicPct == null ? 'of hours' : 'of topics'}</strong>
               </Tilt>
@@ -68,7 +69,7 @@ export default function Journey() {
                     <input type="checkbox" checked={!!done} disabled={fromLog} onChange={() => toggle(t.id)} />
                     <span>{t.name}</span>
                   </label>
-                  <small>{done ? `✓ ${fmt(done)}` : late ? `overdue ${fmt(ov.schedule[t.id].due)}` : `due ${fmt(ov.schedule[t.id].due)}`}</small>
+                  <small>{done ? <><Icon name="check" /> {fmt(done)}</> : late ? `overdue ${fmt(ov.schedule[t.id].due)}` : `due ${fmt(ov.schedule[t.id].due)}`}</small>
                 </li>
               );
             })}
@@ -96,7 +97,7 @@ export default function Journey() {
           {stones.map((s, i) => (
             <Pop key={s.id} i={i}>
               <Tilt className={`badge ${s.done ? 'done' : ''}`} max={22}>
-                <span title={`${round(s.progress, 0)}%`}>{s.icon}</span>{s.label}
+                <span title={`${round(s.progress, 0)}%`}><Icon name={s.icon} /></span>{s.label}
                 {!s.done && <Bar value={s.progress} />}
               </Tilt>
             </Pop>

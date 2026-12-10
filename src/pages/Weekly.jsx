@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../lib/store.jsx';
 import { SECTIONS, SUBJECTS, TOPICS, topicById } from '../lib/syllabus.js';
 import { planForDate } from '../lib/plan.js';
 import { completedTopics, dayStatus, logCorrect, logQuestions, num, pct, round, weekSummary } from '../lib/analytics.js';
 import { DAY_NAMES, addDays, fmt, weekday } from '../lib/dates.js';
 import { Bar, Card, Stat, Tilt, celebrate } from '../components/ui.jsx';
+import DayPanel from '../components/DayPanel.jsx';
 import Towers from '../three/Towers.jsx';
+import Icon from '../components/Icon.jsx';
 
 const blank = (date) => ({ date, hours: '', revisions: '', qa: {}, dilr: {}, varc: {}, topics: [], blocks: [], notes: '' });
-const STATUS = { hit: '✅ Target hit', partial: '⚠️ Partial', missed: '❌ Missed', upcoming: '⏳ Pending', pre: '— Before plan', extra: '➕ Extra' };
+const status = (icon, text) => <><Icon name={icon} /> {text}</>;
+const STATUS = { hit: status('check', 'Target hit'), partial: status('warning', 'Partial'), missed: status('cross', 'Missed'), upcoming: status('pending', 'Pending'), pre: status('dash', 'Before plan'), extra: status('plus', 'Extra') };
 const TOWER = { hit: '#ffb000', partial: '#ffd23f', missed: '#ff4d6d', upcoming: '#5fd6c4', pre: '#5fd6c4', extra: '#5fd6c4' };
 
 function LogForm({ date }) {
@@ -33,7 +37,7 @@ function LogForm({ date }) {
     const result = dayStatus(date, { ...logs, [date]: log }, settings, today);
     saveLog(log);
     if (result.status === 'hit' && (!saved || dayStatus(date, logs, settings, today).status !== 'hit')) celebrate();
-    setMsg(result.status === 'hit' ? 'Saved. Daily target hit! 🎉' : result.misses.length ? `Saved. Short on: ${result.misses.join(', ')}` : 'Saved.');
+    setMsg(result.status === 'hit' ? 'Saved. Daily target hit!' : result.misses.length ? `Saved. Short on: ${result.misses.join(', ')}` : 'Saved.');
   };
 
   const field = (label, value, onChange, target, props = {}) => (
@@ -76,7 +80,7 @@ function LogForm({ date }) {
       <h3>Topics completed</h3>
       <div className="chips">
         {form.topics.map((id) => (
-          <button type="button" key={id} className="chip on" onClick={() => set({ topics: form.topics.filter((x) => x !== id) })}>{topicById[id]?.name} ✕</button>
+          <button type="button" key={id} className="chip on" onClick={() => set({ topics: form.topics.filter((x) => x !== id) })}>{topicById[id]?.name} <Icon name="close" /></button>
         ))}
         {plan.topics.filter((t) => !form.topics.includes(t.id) && !done[t.id]).map((t) => (
           <button type="button" key={t.id} className="chip" onClick={() => set({ topics: [...form.topics, t.id] })}>+ {t.name}</button>
@@ -100,6 +104,12 @@ function LogForm({ date }) {
 export default function Weekly() {
   const { logs, settings, today } = useStore();
   const [date, setDate] = useState(today);
+  // The home page's "Log today" button arrives with open: true.
+  const fromHome = !!useLocation().state?.open;
+  const [open, setOpen] = useState(fromHome);
+  const [tab, setTab] = useState(fromHome ? 'log' : 'study');
+  const openDay = (d) => { setDate(d); setTab('study'); setOpen(true); };
+  const close = useCallback(() => setOpen(false), []);
   const week = useMemo(() => weekSummary(date, logs, settings, today), [date, logs, settings, today]);
   const { planned, actual } = week;
   const day = week.days[weekday(date)];
@@ -117,7 +127,7 @@ export default function Weekly() {
     key: d.date,
     label: DAY_NAMES[weekday(d.date)],
     selected: d.date === date,
-    onClick: () => setDate(d.date),
+    onClick: () => openDay(d.date),
     bars: [{ value: num(d.log?.hours), ghost: d.plan.hours, color: TOWER[d.status], tip: `${num(d.log?.hours)}h of ${d.plan.hours}h` }],
   }));
 
@@ -136,14 +146,14 @@ export default function Weekly() {
         </div>
       </div>
 
-      <Card title="Week skyline" sub="Solid towers are hours you logged; wireframes are the plan. Click a day.">
+      <Card title="Week skyline" sub="Solid towers are hours you logged; wireframes are the plan. Click a day to open it.">
         <Towers columns={columns} max={Math.max(6, ...week.days.map((d) => Math.max(d.plan.hours, num(d.log?.hours))))} label="3D chart of planned and actual study hours for each day of the week" />
       </Card>
 
       <div className="week">
         {week.days.map((d) => (
           <Tilt key={d.date} className="daywrap" max={9}>
-            <button onClick={() => setDate(d.date)} className={`day ${d.status} ${d.date === date ? 'sel' : ''} ${d.date === today ? 'today' : ''}`}>
+            <button onClick={() => openDay(d.date)} className={`day ${d.status} ${d.date === date ? 'sel' : ''} ${d.date === today ? 'today' : ''}`}>
               <span>{DAY_NAMES[weekday(d.date)]} {fmt(d.date, { day: 'numeric' })}</span>
               <strong>{d.plan.kind}</strong>
               <small>{[...new Set(d.plan.blocks.map((b) => b.subject).filter((s) => s !== 'all'))].map((s) => SUBJECTS[s].short).join(' · ') || 'All sections'}</small>
@@ -165,25 +175,11 @@ export default function Weekly() {
       </div>
 
       <div className="grid two wide-left">
-        <Card title={`Daily log · ${fmt(date, { weekday: 'long', day: 'numeric', month: 'short' })}`} sub={`${day.plan.kind} · ${STATUS[day.status]}`}
-          right={<input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Pick log date" />}>
-          <LogForm date={date} />
-        </Card>
         <div>
-          <Card title="Day summary" delay={0.05}>
-            {day.log ? (
-              <>
-                <p><strong>{Math.round(day.score)}%</strong> of the day’s target</p>
-                <Bar value={day.score} />
-                <p className="muted">{num(day.log.hours)}h · {logQuestions(day.log)}Q · {round(pct(logCorrect(day.log), logQuestions(day.log)))}% accuracy · {day.log.blocks?.length || 0}/{day.plan.blocks.length} blocks</p>
-                {day.misses.length > 0 && <p className="error">Missed: {day.misses.join(', ')}</p>}
-              </>
-            ) : <p className="muted">Nothing logged for this day.</p>}
-          </Card>
           <Card title="Weekly milestones" delay={0.1}>
             {goals.map(([label, v]) => (
               <div key={label} className="milestone-row">
-                <div className="row between"><span>{v >= 100 ? '🏅 ' : ''}{label}</span><span className="muted">{Math.min(100, Math.round(v))}%</span></div>
+                <div className="row between"><span>{v >= 100 && <><Icon name="medal" /> </>}{label}</span><span className="muted">{Math.min(100, Math.round(v))}%</span></div>
                 <Bar value={v} color={v >= 100 ? '#ffb000' : undefined} />
               </div>
             ))}
@@ -196,7 +192,28 @@ export default function Weekly() {
             {!gaps.length && <p className="muted">No gaps this week so far.</p>}
           </Card>
         </div>
+        <div>
+          <Card title="Day summary" sub={fmt(date, { weekday: 'long', day: 'numeric', month: 'short' })} delay={0.05}>
+            {day.log ? (
+              <>
+                <p><strong>{Math.round(day.score)}%</strong> of the day’s target</p>
+                <Bar value={day.score} />
+                <p className="muted">{num(day.log.hours)}h · {logQuestions(day.log)}Q · {round(pct(logCorrect(day.log), logQuestions(day.log)))}% accuracy · {day.log.blocks?.length || 0}/{day.plan.blocks.length} blocks</p>
+                {day.misses.length > 0 && <p className="error">Missed: {day.misses.join(', ')}</p>}
+              </>
+            ) : <p className="muted">Nothing logged for this day.</p>}
+            <button className="btn primary open-day" onClick={() => openDay(date)}>Open study plan &amp; log</button>
+          </Card>
+        </div>
       </div>
+
+      <AnimatePresence>
+        {open && (
+          <DayPanel date={date} status={STATUS[day.status]} initialTab={tab} onClose={close}>
+            <LogForm date={date} />
+          </DayPanel>
+        )}
+      </AnimatePresence>
     </>
   );
 }
