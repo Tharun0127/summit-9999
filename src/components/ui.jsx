@@ -46,20 +46,52 @@ export function Tilt({ className, children, max = 11 }) {
   );
 }
 
+// Replays each time the box scrolls into view. The outer div is what gets watched:
+// it never moves, so the animation cannot push itself in and out of view.
+export const Reveal = ({ children, className = '', variants, delay = 0 }) => (
+  <motion.div className={`reveal ${className}`} initial="hidden" whileInView="show" viewport={{ amount: 0.05 }}>
+    <motion.div className="reveal-body" variants={variants} custom={delay} style={{ transformPerspective: 1100 }}>
+      {children}
+    </motion.div>
+  </motion.div>
+);
+
+const cardIn = {
+  hidden: { opacity: 0, y: 90, rotateX: 28, scale: 0.9, filter: 'blur(10px)', transition: { duration: 0.2 } },
+  show: (delay) => ({
+    opacity: 1, y: 0, rotateX: 0, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' },
+    transition: { delay, type: 'spring', stiffness: 90, damping: 15, filter: { delay, duration: 0.45 } },
+  }),
+};
+// A light beam that sweeps down the box as it arrives.
+const scan = {
+  hidden: { top: '0%', opacity: 0, transition: { duration: 0 } },
+  show: (delay) => ({ top: ['0%', '96%'], opacity: [0, 1, 1, 0], transition: { delay: delay + 0.15, duration: 0.9, ease: 'easeInOut' } }),
+};
+const tileIn = {
+  hidden: { opacity: 0, y: 60, rotateY: -55, scale: 0.7, transition: { duration: 0.2 } },
+  show: (delay) => ({ opacity: 1, y: 0, rotateY: 0, scale: 1, transition: { delay, type: 'spring', stiffness: 130, damping: 14 } }),
+};
+
+// Small tiles in a row flip in one after another.
+export const Pop = ({ i = 0, children }) => <Reveal className="pop" variants={tileIn} delay={(i % 8) * 0.07}>{children}</Reveal>;
+
 export const Card = ({ title, sub, right, className = '', children, delay = 0 }) => (
-  <motion.section className={`card ${className}`} initial={{ opacity: 0, y: 24, rotateX: 8 }} whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-    viewport={{ once: true, amount: 0.05 }} transition={{ delay, duration: 0.5 }} style={{ transformPerspective: 1000 }}>
-    {(title || right) && (
-      <header className="card-head">
-        <div>
-          <h2>{title}</h2>
-          {sub && <p className="muted">{sub}</p>}
-        </div>
-        {right}
-      </header>
-    )}
-    {children}
-  </motion.section>
+  <Reveal variants={cardIn} delay={delay}>
+    <section className={`card ${className}`}>
+      <motion.i className="scan" variants={scan} custom={delay} aria-hidden="true" />
+      {(title || right) && (
+        <header className="card-head">
+          <div>
+            <h2>{title}</h2>
+            {sub && <p className="muted">{sub}</p>}
+          </div>
+          {right}
+        </header>
+      )}
+      {children}
+    </section>
+  </Reveal>
 );
 
 export const Stat = ({ label, value, decimals, suffix, hint, tone = '' }) => (

@@ -26,7 +26,8 @@ export default function Stage({ height, camera, children, label }) {
   return (
     <div ref={ref} className="stage" style={{ height }} role="img" aria-label={label}>
       <Fallback>
-        <Canvas dpr={[1, 1.75]} camera={camera} frameloop={visible ? 'always' : 'never'} gl={{ antialias: true, alpha: true }}>
+        {/* offsetSize: measure the layout size, not the size mid scroll-animation. */}
+        <Canvas resize={{ offsetSize: true }} dpr={[1, 1.75]}camera={camera} frameloop={visible ? 'always' : 'never'} gl={{ antialias: true, alpha: true }}>
           {/* drei leaves the first Html in a scene blank, so give it an empty one. */}
           <Html><span /></Html>
           {children}

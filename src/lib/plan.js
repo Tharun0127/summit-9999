@@ -16,7 +16,7 @@ const PHASE_DEFS = [
   { name: 'Foundation', lead: Infinity, goal: 'Learn the whole syllabus once. Daily reading from week 1.', mocks: '1 diagnostic, then 1 mock a month' },
   { name: 'Speed', lead: 211, goal: 'Turn concepts into speed and accuracy with timed practice.', mocks: '1 full mock + sectionals each week' },
   { name: 'Mock Drive', lead: 119, goal: 'Mocks drive everything. Question selection and error elimination.', mocks: '2 full mocks a week' },
-  { name: 'Summit Push', lead: 27, goal: 'Sharpen, revise the error log, protect sleep. No new topics.', mocks: '2 a week, stop 5 days before' },
+  { name: 'Zenith Push', lead: 27, goal: 'Sharpen, revise the error log, protect sleep. No new topics.', mocks: '2 a week, stop 5 days before' },
 ];
 
 // Percentile checkpoints. `lead` places each at end of April, July, September, October.

@@ -3,12 +3,11 @@ import { Link } from 'react-router-dom';
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { motion } from 'framer-motion';
 import { useStore } from '../lib/store.jsx';
-import { PLAYBOOK, SECTIONS, SUBJECTS, TOPICS } from '../lib/syllabus.js';
+import { TOPICS } from '../lib/syllabus.js';
 import { planForDate } from '../lib/plan.js';
-import { dayStatus, gateStatus, milestones, overview, progressSeries, round, weakAreas } from '../lib/analytics.js';
+import { dayStatus, overview, progressSeries, weakAreas } from '../lib/analytics.js';
 import { addDays, diffDays, fmt } from '../lib/dates.js';
-import { Bar, Card, CountUp, Empty, Stat, Tilt, axis, gridStroke, tooltip } from '../components/ui.jsx';
-import Summit from '../three/Summit.jsx';
+import { Bar, Card, CountUp, Empty, Pop, Stat, axis, gridStroke, tooltip } from '../components/ui.jsx';
 import Cassette from '../three/Cassette.jsx';
 
 function Countdown({ examDate }) {
@@ -35,38 +34,23 @@ function Countdown({ examDate }) {
 }
 
 export default function Roadmap() {
-  const { logs, mocks, settings, today, saveSettings } = useStore();
-  const [subject, setSubject] = useState('qa');
-  const [book, setBook] = useState('Exam rules');
+  const { logs, mocks, settings, today } = useStore();
   const ov = useMemo(() => overview(logs, mocks, settings, today), [logs, mocks, settings, today]);
   const series = useMemo(() => progressSeries(logs, settings, today), [logs, settings, today]);
   const weak = useMemo(() => weakAreas(logs, mocks, settings, today), [logs, mocks, settings, today]);
-  const stones = milestones(ov, mocks, settings);
-  const gates = gateStatus(mocks, settings, today);
   const plan = planForDate(today, settings);
   const todayState = dayStatus(today, logs, settings, today);
   const missed = Array.from({ length: 14 }, (_, i) => addDays(today, -i - 1)).filter((d) => d >= settings.startDate && !logs[d]);
   const overdue = TOPICS.filter((t) => ov.schedule[t.id].due < today && !ov.done[t.id]);
-  const upcoming = TOPICS.filter((t) => ov.schedule[t.id].due >= today && !ov.done[t.id])
-    .sort((a, b) => ov.schedule[a.id].due.localeCompare(ov.schedule[b.id].due))
-    .slice(0, 6);
   const ahead = ov.hoursGap >= 0 && ov.topicGap >= 0;
   const total = Math.max(1, diffDays(settings.startDate, settings.examDate));
-  const timeShare = (d) => Math.max(0, Math.min(1, diffDays(settings.startDate, d) / total));
-
-  const toggle = (id) => {
-    const manualTopics = { ...settings.manualTopics };
-    if (manualTopics[id]) delete manualTopics[id];
-    else manualTopics[id] = today;
-    saveSettings({ ...settings, manualTopics });
-  };
 
   return (
     <>
       <div className="hero">
         <div className="hero-copy">
           <span className="pill">{plan.phase.name} · Day {Math.max(1, diffDays(settings.startDate, today) + 1)} of {total}</span>
-          <h1>Summit<br /><em>{settings.targetPercentile}</em></h1>
+          <h1>Zenith<br /><em>{settings.targetPercentile}</em></h1>
           <p>{plan.phase.goal}</p>
           <Countdown examDate={settings.examDate} />
           <p className="muted">to CAT, {fmt(settings.examDate, { day: 'numeric', month: 'long', year: 'numeric' })} (expected date)</p>
@@ -82,36 +66,13 @@ export default function Roadmap() {
       </div>
 
       <div className="stats">
-        <Stat label="Schedule" value={ahead ? 'On track' : 'Behind'} tone={ahead ? 'good' : 'bad'} hint={`${ov.hoursGap >= 0 ? '+' : ''}${ov.hoursGap} h · ${ov.topicGap >= 0 ? '+' : ''}${ov.topicGap} topics vs plan`} />
-        <Stat label="Study hours" value={ov.hours} decimals={1} hint={`of ${ov.totalHours} planned`} />
-        <Stat label="Topics done" value={ov.doneCount} hint={`of ${TOPICS.length} · ${ov.dueCount} due by now`} />
-        <Stat label="Questions" value={ov.attempted} hint={`${ov.accuracy}% accuracy`} />
-        <Stat label="Mocks" value={ov.mockCount} hint={`of ${ov.plannedMocks} planned`} />
-        <Stat label="Streak" value={ov.streak} suffix=" 🔥" hint="consecutive study days" />
+        <Pop i={0}><Stat label="Schedule" value={ahead ? 'On track' : 'Behind'} tone={ahead ? 'good' : 'bad'} hint={`${ov.hoursGap >= 0 ? '+' : ''}${ov.hoursGap} h · ${ov.topicGap >= 0 ? '+' : ''}${ov.topicGap} topics vs plan`} /></Pop>
+        <Pop i={1}><Stat label="Study hours" value={ov.hours} decimals={1} hint={`of ${ov.totalHours} planned`} /></Pop>
+        <Pop i={2}><Stat label="Topics done" value={ov.doneCount} hint={`of ${TOPICS.length} · ${ov.dueCount} due by now`} /></Pop>
+        <Pop i={3}><Stat label="Questions" value={ov.attempted} hint={`${ov.accuracy}% accuracy`} /></Pop>
+        <Pop i={4}><Stat label="Mocks" value={ov.mockCount} hint={`of ${ov.plannedMocks} planned`} /></Pop>
+        <Pop i={5}><Stat label="Streak" value={ov.streak} suffix=" 🔥" hint="consecutive study days" /></Pop>
       </div>
-
-      <Card title="Summit radar" sub="Drag to orbit. Amber is you, orange is where the plan says you should be.">
-        <Summit
-          height={420}
-          actual={ov.overall / 100}
-          planned={timeShare(today)}
-          target={settings.targetPercentile}
-          gates={gates.map((g) => ({ ...g, t: timeShare(g.date) }))}
-        />
-      </Card>
-
-      <Card title="Percentile gates" sub="Clear each checkpoint with a mock on or before its date">
-        <div className="gates">
-          {gates.map((g) => (
-            <Tilt key={g.name} className={`gate ${g.status}`}>
-              <span className="muted">{g.name} · {fmt(g.date, { day: 'numeric', month: 'short', year: '2-digit' })}</span>
-              <strong>{g.percentile}</strong>
-              <span>{g.status === 'passed' ? '✅ Cleared' : g.status === 'missed' ? '⛔ Missed' : `In ${diffDays(today, g.date)} days`} · best {g.best || '—'}</span>
-              {g.status === 'missed' && <p>{g.fix}</p>}
-            </Tilt>
-          ))}
-        </div>
-      </Card>
 
       <div className="grid two">
         <Card title="Today’s targets" sub={`${plan.kind} · ${plan.hours} h · ${plan.questions} questions`} right={<Link className="btn primary" to="/week">{todayState.log ? 'Update log' : 'Log today'}</Link>}>
@@ -148,73 +109,6 @@ export default function Roadmap() {
         </ResponsiveContainer>
       </Card>
 
-      <Card title="The route" sub="Four phases to exam day. The tick marks where you should be.">
-        <div className="phases">
-          {ov.phases.filter((p) => p.days).map((p) => (
-            <Tilt key={p.name} className={`phase ${today >= p.start && today <= p.end ? 'current' : ''}`} max={7}>
-              <span className="muted">{fmt(p.start)} – {fmt(p.end, { day: 'numeric', month: 'short', year: '2-digit' })}</span>
-              <h3>{p.index + 1}. {p.name}</h3>
-              <p>{p.goal}</p>
-              <p className="muted">📝 {p.mocks}</p>
-              <Bar value={p.progress} marker={p.timePct} />
-              <strong>{Math.round(p.progress)}% {p.topicPct == null ? 'of hours' : 'of topics'}</strong>
-            </Tilt>
-          ))}
-        </div>
-      </Card>
-
-      <div className="grid two">
-        <Card title="Syllabus tracker" sub="Tick a topic here, or mark it done in your daily log">
-          <div className="tabs">
-            {SECTIONS.map((k) => {
-              const list = TOPICS.filter((t) => t.subject === k);
-              return <button key={k} className={subject === k ? 'on' : ''} onClick={() => setSubject(k)}>{SUBJECTS[k].short} {list.filter((t) => ov.done[t.id]).length}/{list.length}</button>;
-            })}
-          </div>
-          <ul className="topics">
-            {TOPICS.filter((t) => t.subject === subject).map((t) => {
-              const done = ov.done[t.id];
-              const fromLog = done && !settings.manualTopics[t.id];
-              const late = !done && ov.schedule[t.id].due < today;
-              return (
-                <li key={t.id} className={done ? 'done' : late ? 'late' : ''}>
-                  <label>
-                    <input type="checkbox" checked={!!done} disabled={fromLog} onChange={() => toggle(t.id)} />
-                    <span>{t.name}</span>
-                  </label>
-                  <small>{done ? `✓ ${fmt(done)}` : late ? `overdue ${fmt(ov.schedule[t.id].due)}` : `due ${fmt(ov.schedule[t.id].due)}`}</small>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-
-        <div>
-          <Card title="Upcoming targets" delay={0.1}>
-            <ul className="list">
-              {upcoming.map((t) => (
-                <li key={t.id}><span className="dot" style={{ background: SUBJECTS[t.subject].color }} /><span>{t.name}</span><span className="muted">in {diffDays(today, ov.schedule[t.id].due)}d</span></li>
-              ))}
-            </ul>
-            {!upcoming.length && <Empty>Syllabus complete. Mocks and revision from here.</Empty>}
-          </Card>
-          <Card title="Playbook" delay={0.15}>
-            <div className="tabs">{Object.keys(PLAYBOOK).map((k) => <button key={k} className={book === k ? 'on' : ''} onClick={() => setBook(k)}>{k}</button>)}</div>
-            <ul className="bullets">{PLAYBOOK[book].map((x) => <li key={x}>{x}</li>)}</ul>
-          </Card>
-        </div>
-      </div>
-
-      <Card title="Trophy room" sub={`${stones.filter((s) => s.done).length} of ${stones.length} unlocked`}>
-        <div className="badges">
-          {stones.map((s) => (
-            <Tilt key={s.id} className={`badge ${s.done ? 'done' : ''}`} max={22}>
-              <span title={`${round(s.progress, 0)}%`}>{s.icon}</span>{s.label}
-              {!s.done && <Bar value={s.progress} />}
-            </Tilt>
-          ))}
-        </div>
-      </Card>
     </>
   );
 }

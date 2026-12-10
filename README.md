@@ -1,4 +1,4 @@
-# Summit 99.99
+# Zenith 99.99
 
 CAT preparation command centre: 3D roadmap and progress tracker, weekly study plan with daily log, and mock exam analytics.
 React + Vite + three.js, Supabase (email sign-in + Postgres), hosted on Vercel.

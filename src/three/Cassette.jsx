@@ -17,7 +17,7 @@ function labelTexture(phase, target, progress) {
   });
   g.fillStyle = '#1b1a17';
   g.font = '900 92px Archivo, Arial Black, sans-serif';
-  g.fillText(`SUMMIT ${target}`, 48, 112);
+  g.fillText(`ZENITH ${target}`, 48, 112);
   g.font = '700 34px "Space Mono", monospace';
   g.fillText(`SIDE A · ${phase.toUpperCase()}`, 52, 164);
   g.textAlign = 'right';

@@ -268,3 +268,17 @@ main { overflow-x: clip; }
   .card .stage { height: 270px !important; }
   .axis3d { font-size: .62rem; padding: 1px 3px; }
 }
+
+/* ───────── Scroll animations ───────── */
+.reveal { min-width: 0; }
+.reveal.pop, .pop > .reveal-body { display: flex; flex-direction: column; }
+.pop > .reveal-body { flex: 1; }
+.pop > .reveal-body > .tilt { flex: 1; }
+.scan { position: absolute; left: 0; right: 0; height: 4%; min-height: 6px; opacity: 0; pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, transparent, var(--orange) 20%, var(--amber) 50%, var(--orange) 80%, transparent);
+  box-shadow: 0 0 22px 6px rgba(255,122,31,.45); max-height: 5px; }
+.scroll-meter { position: fixed; top: 0; left: 0; right: 0; height: 5px; z-index: 50; transform-origin: left; pointer-events: none;
+  background: linear-gradient(90deg, var(--orange), var(--amber), #5fd6c4); box-shadow: 0 0 14px rgba(255,176,0,.8); }
+@media (max-width: 900px) { .nav .brand { font-size: .8rem; } .links a { padding-left: 10px; padding-right: 10px; } }
+@media (max-width: 700px) { .links a { padding-left: 2px; padding-right: 2px; font-size: .66rem; } }
+@media (prefers-reduced-motion: reduce) { .scan, .scroll-meter { display: none; } }

@@ -1,15 +1,24 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
+import { AnimatePresence, motion, MotionConfig, useScroll, useSpring } from 'framer-motion';
 import { useStore } from './lib/store.jsx';
 import { login, logout } from './lib/supabase.js';
 import { milestones, overview } from './lib/analytics.js';
 import { celebrate } from './components/ui.jsx';
 
 const Roadmap = lazy(() => import('./pages/Roadmap.jsx'));
+const Radar = lazy(() => import('./pages/Radar.jsx'));
+const Journey = lazy(() => import('./pages/Journey.jsx'));
 const Weekly = lazy(() => import('./pages/Weekly.jsx'));
 const Mocks = lazy(() => import('./pages/Mocks.jsx'));
-const NAV = [['/', '▶', 'Summit'], ['/week', '▮▮', 'Weekly Plan'], ['/mocks', '●', 'Mocks']];
+const NAV = [['/', '▶', 'Home'], ['/radar', '◎', 'Radar'], ['/journey', '◆', 'Journey'], ['/week', '▮▮', 'Plan'], ['/mocks', '●', 'Mocks']];
+
+// Fills across the top as you scroll down the page.
+function ScrollMeter() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 26 });
+  return <motion.div className="scroll-meter" style={{ scaleX }} aria-hidden="true" />;
+}
 
 function Celebrations() {
   const { logs, mocks, settings, today, saveSettings } = useStore();
@@ -110,7 +119,7 @@ function SignIn() {
     <div className="signin">
       <motion.form className="card" onSubmit={submit} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
         <div className="big">🏔️</div>
-        <h1>Summit 99.99</h1>
+        <h1>Zenith 99.99</h1>
         <p className="muted">Sign in to keep your logs and mocks synced across devices.</p>
         <label className="field"><span>Email</span><input type="email" name="email" autoComplete="username" required /></label>
         <label className="field"><span>Password</span><input type="password" name="password" autoComplete="current-password" required /></label>
@@ -132,8 +141,9 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <ScrollMeter />
       <nav className="nav">
-        <span className="brand">SUMMIT <b>{settings.targetPercentile}</b></span>
+        <span className="brand">ZENITH <b>{settings.targetPercentile}</b></span>
         <div className="links">
           {NAV.map(([to, icon, label]) => (
             <NavLink key={to} to={to} end>
@@ -149,6 +159,8 @@ export default function App() {
           <motion.div key={location.pathname} initial={{ opacity: 0, rotateY: -9, x: 60 }} animate={{ opacity: 1, rotateY: 0, x: 0 }}
             transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} style={{ transformPerspective: 1600 }}>
             <Routes location={location}>
+              <Route path="/radar" element={<Radar />} />
+              <Route path="/journey" element={<Journey />} />
               <Route path="/week" element={<Weekly />} />
               <Route path="/mocks" element={<Mocks />} />
               <Route path="*" element={<Roadmap />} />
